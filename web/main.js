@@ -1,4 +1,4 @@
-// Thin host for the NtBA wasm core: keyboard in, fixed-timestep ticks, pixels out. In online
+// Thin host for the NtBA wasm core: input in, fixed-timestep ticks, pixels out. In online
 // mode the same loop drives a lock-step session instead (see net.js and crates/ntba-net).
 
 import { SIGNALING_URL } from './config.js';
@@ -11,11 +11,7 @@ import { renderRoster } from './lobby-ui.js';
 import { CHALLENGE_TIMEOUT_MS, initialChallenges, reduce } from './challenge.js';
 import { cleanNick } from './lobby-protocol.js';
 import { CUE_SOUNDS, CueTracker, FINAL_BUZZER, Sound, endingSound, loadPref, savePref } from './sound.js';
-
-const BUTTONS = {
-  UP: 1 << 0, DOWN: 1 << 1, LEFT: 1 << 2, RIGHT: 1 << 3,
-  PASS: 1 << 4, SHOOT: 1 << 5, SWITCH: 1 << 6, START: 1 << 7,
-};
+import { BUTTONS, connectedPads, gamepadWord } from './gamepad.js';
 
 // Home pad in the low byte of the word passed to ntba_step, away pad in the next byte.
 const P1 = 0;
@@ -494,6 +490,28 @@ async function main() {
   }
 
   // ---- screens -----------------------------------------------------------------------
+  // Announce the change using the same sample as the game loop.
+  let padEvent = null;
+  let noticeTimer;
+  function rememberPad(event) {
+    if (event.gamepad.mapping === 'standard') padEvent = event;
+  }
+  window.addEventListener('gamepadconnected', rememberPad);
+  window.addEventListener('gamepaddisconnected', rememberPad);
+
+  function showPadNotice(pads) {
+    const { type, gamepad } = padEvent;
+    padEvent = null;
+    const slot = pads.findIndex(p => p.index === gamepad.index);
+    if (type === 'gamepadconnected' && slot < 0) return;
+    const side = screen === 'cpu' ? cpu.side : online ? wasm.ntba_net_side() : slot;
+    status.textContent = type === 'gamepaddisconnected'
+      ? 'Gamepad disconnected'
+      : `Gamepad connected: ${side === 0 ? 'Home' : 'Away'}`;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(showStatus, 2000);
+  }
+
   function renderScreen() {
     ui.title.hidden = screen !== 'title';
     ui.titleOnline.hidden = !canOnline;
@@ -501,6 +519,11 @@ async function main() {
     ui.back.hidden = !['local', 'cpu-setup', 'cpu', 'online'].includes(screen);
     ui.lobby.hidden = !(canOnline && screen === 'online');
     ui.panel.hidden = !(canOnline && (screen === 'online' || screen === 'match'));
+    clearTimeout(noticeTimer);
+    showStatus();
+  }
+
+  function showStatus() {
     status.textContent = {
       title: 'Choose how to play',
       'cpu-setup': 'Pick a level and a side',
@@ -600,9 +623,9 @@ async function main() {
   let acc = 0;
   let pingShown = 0;
 
-  function runOnlineTicks() {
-    // Both keymaps steer the one local player; the session decides which team that is.
-    const word = held | pending;
+  function runOnlineTicks(padWord) {
+    // Both keymaps and gamepads steer the one local player; the session decides which team that is.
+    const word = held | pending | padWord;
     const pad = (word | (word >>> 8)) & 0xff;
     while (acc >= tickMs) {
       const result = wasm.ntba_net_step(pad);
@@ -626,8 +649,11 @@ async function main() {
     // Clamp so a background tab doesn't trigger a huge catch-up burst.
     acc += Math.min(now - last, 250);
     last = now;
+    const pads = connectedPads(navigator);
+    if (padEvent) showPadNotice(pads);
+    const padWord = PLAYING.has(screen) && document.hasFocus() ? gamepadWord(pads) : 0;
     if (online) {
-      runOnlineTicks();
+      runOnlineTicks(padWord);
       if (online && now - pingShown > 1000) {
         pingShown = now;
         const rtt = wasm.ntba_net_rtt() >>> 0;
@@ -638,8 +664,8 @@ async function main() {
       }
     } else {
       while (acc >= tickMs) {
-        const word = held | pending;
-        // Against the computer both keymaps steer the player's side.
+        const word = held | pending | padWord;
+        // Against the computer both keymaps and gamepads steer the player's side.
         wasm.ntba_step(screen === 'cpu' ? ((word | (word >>> 8)) & 0xff) << (8 * cpu.side) : word);
         pending = 0;
         acc -= tickMs;

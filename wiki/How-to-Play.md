@@ -12,7 +12,7 @@ under the arena lights, and sink one while the pixel crowd goes wild.
 ## What you can do today
 
 - 🤖 **You against the computer**: pick Novice, Pro or All-Star and the side you play
-- 🏀 **Two players, one keyboard**: five-on-five, each of you steers one player and the AI runs the
+- 🏀 **Two players, one computer**: five-on-five, each of you steers one player and the AI runs the
   other four, against the shot clock and the game clock
 - 🌐 **Two players, two computers**: meet in the online lobby, chat and challenge someone, or send
   accept or decline (see [Online Play](Online-Play))
@@ -36,12 +36,28 @@ under the arena lights, and sink one while the pixel crowd goes wild.
 | **M** | **M** | Sound on / off |
 | **B** | **B** | Colour-blind mode on / off |
 
+### Gamepads
+
+Press a button so the browser can detect your gamepad. In **Local game**, the first standard
+gamepad controls Home and the second controls Away. With one gamepad, the other player can use
+the arrow keys and **J/K/L**. Against the CPU or online, either gamepad controls your team.
+
+| Gamepad (Xbox labels) | Action |
+| --- | --- |
+| Left stick or D-pad | Run |
+| **A** | Shoot, steal or block |
+| **X** | Pass |
+| **B** or **RB** | Switch player |
+| **Start** | Same as **Enter** at the final score |
+
+### Sound and the final score
+
 Sound is off when you first open the game. Press **M** or the Sound button under the screen at any
 point (title, lobby or mid-game) to turn the C64-style effects on or off; the page remembers your
 choice.
 
 When the final buzzer sounds you see the score for a few seconds and are taken back to the title
-screen, where you can start a new local game or go online again. There is no restart key.
+screen, where you can start a new local game or go online again.
 
 On defence, run into the ball handler to steal the ball. Lost your player off screen? An arrow in
 your shirt colour on the edge of the screen points the way. Click the game if the keys don't
